@@ -10,12 +10,43 @@
             margin: 20px;
         }
 
+        /* Container para posicionar o botão X relativo à textarea */
+        .input-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
         textarea {
             width: 100%;
             height: 120px;
-            margin-bottom: 10px;
             padding: 10px;
             font-size: 16px;
+            box-sizing: border-box; /* Garante que o padding não estoure a largura */
+        }
+
+        /* Estilo do botão X */
+        .clear-btn {
+            position: absolute;
+            top: 5px;
+            right: 15px;
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 25px;
+            text-align: center;
+            display: none; /* Escondido por padrão, aparece se tiver texto (opcional, aqui deixarei fixo ou visível) */
+            display: block; 
+        }
+
+        .clear-btn:hover {
+            background-color: #cc0000;
         }
 
         #resultado {
@@ -32,21 +63,27 @@
             resize: none;
             outline: none;
             overflow: visible;
-            /* deixa crescer conforme o conteúdo */
         }
-
-
 
         .added {
             color: green;
+            background-color: #e6ffec; /* Fundo leve para destaque */
         }
 
         .removed {
             color: red;
+            text-decoration: line-through; /* Riscado para facilitar visualização */
+            background-color: #ffe6e6;
         }
 
         .equal {
             color: black;
+        }
+
+        #contador-container {
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #555;
         }
     </style>
 </head>
@@ -55,13 +92,24 @@
 
     <h2>Comparador de Textos</h2>
 
-    <label for="textoPadrao">Texto original:</label>
-    <textarea id="textoPadrao" placeholder="Digite o texto padrão aqui..."></textarea>
+    <label for="textoPadrao">Texto original (verbete):</label>
+    <div class="input-container">
+        <textarea id="textoPadrao" placeholder="Digite o texto padrão aqui..."></textarea>
+        <button class="clear-btn" id="btnLimparPadrao" title="Limpar texto">X</button>
+    </div>
 
-    <label for="textoComparar">Novo texto:</label>
-    <textarea id="textoComparar" placeholder="Digite o texto para comparar aqui..."></textarea>
+    <label for="textoComparar">Novo texto (IA):</label>
+    <div class="input-container">
+        <textarea id="textoComparar" placeholder="Digite o texto para comparar aqui..."></textarea>
+        <button class="clear-btn" id="btnLimparComparar" title="Limpar texto">X</button>
+    </div>
 
     <h3>Resultado da comparação:</h3>
+    
+    <div id="contador-container">
+        Diferenças encontradas: <span id="numDiferencas">0</span>
+    </div>
+
     <div id="resultado"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/diff/dist/diff.min.js"></script>
@@ -69,9 +117,28 @@
         const textoPadrao = document.getElementById('textoPadrao');
         const textoComparar = document.getElementById('textoComparar');
         const resultado = document.getElementById('resultado');
+        const numDiferencasEl = document.getElementById('numDiferencas');
+        
+        const btnLimparPadrao = document.getElementById('btnLimparPadrao');
+        const btnLimparComparar = document.getElementById('btnLimparComparar');
 
         function atualizarComparacao() {
-            const diff = Diff.diffWords(textoPadrao.value, textoComparar.value);
+            const val1 = textoPadrao.value;
+            const val2 = textoComparar.value;
+
+            // Se ambos estiverem vazios, limpa o resultado e o contador
+            if (!val1 && !val2) {
+                resultado.innerHTML = '';
+                numDiferencasEl.textContent = '0';
+                return;
+            }
+
+            const diff = Diff.diffWords(val1, val2);
+            
+            // Lógica para contar as diferenças
+            // Contamos cada bloco que foi adicionado ou removido como uma diferença
+            const count = diff.filter(part => part.added || part.removed).length;
+            numDiferencasEl.textContent = count;
 
             resultado.innerHTML = diff.map(part => {
                 if (part.added) return `<span class="added">${part.value}</span>`;
@@ -79,6 +146,17 @@
                 return `<span class="equal">${part.value}</span>`;
             }).join('');
         }
+
+        // Função para limpar e focar no input
+        function limparTexto(inputElement) {
+            inputElement.value = '';
+            atualizarComparacao();
+            inputElement.focus();
+        }
+
+        // Event Listeners para os botões de limpar
+        btnLimparPadrao.addEventListener('click', () => limparTexto(textoPadrao));
+        btnLimparComparar.addEventListener('click', () => limparTexto(textoComparar));
 
         // Atualiza em tempo real
         textoPadrao.addEventListener('input', atualizarComparacao);
